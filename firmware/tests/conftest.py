@@ -85,7 +85,7 @@ def captures(tree):
     found = {}
     for f in sorted((LIB / "test").glob("ir_*_test.cpp")):
         for name, body in re.findall(r"^TEST\((\w+, *\w+)\) \{(.*?)^\}", f.read_text(), re.M | re.S):
-            m = re.search(r"uint16_t rawData\w*\[\d*\] = \{([^}]*)\}", body)
+            m = re.search(r"^ *(?:const )?uint16_t rawData\w*\[\d*\] = \{([^}]*)\}", body, re.M)
             if m:
                 numbers = re.sub(r"//.*", "", m.group(1))
                 found[re.sub(r", *", ".", name)] = ([int(x) for x in re.findall(r"\d+", numbers)], body)

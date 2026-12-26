@@ -129,8 +129,9 @@ def test_recorded_remotes(node, captures):
         else:
             wrong.append((name, want.group(1), [g["Protocol"] for g in got]))
     print(f"{seen} of {tried} recorded remotes decoded", *wrong, sep="\n")
-    # Made-up timings, and recordings whose own tests set a wider tolerance than the firmware's 25 %
-    known = {"TestDecodeArris.SyntheticExample", "TestDecodeMirage.RealExampleWithDodgyHardwareCapture",
-             "TestDecodeNEC.AutoReceiveCalibration", "TestDecodeSamsungAC.Issue1227VeryPoorSignal"}
+    # Two poor recordings, whose own tests set a wider tolerance than the firmware's 25 %, and an
+    # NEC remote a little off the standard, which comes out as NEC_LIKE
+    known = {"TestDecodeMirage.RealExampleWithDodgyHardwareCapture", "TestDecodeSamsungAC.Issue1227VeryPoorSignal",
+             "TestDecodeNEC.AutoReceiveCalibration"}
     assert tried > 130
     assert {name for name, *_ in wrong} <= known
