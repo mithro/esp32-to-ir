@@ -1,0 +1,43 @@
+name: Firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    name: Decode recorded remotes on a PC
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Run the tests
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run --no-project --with pytest pytest firmware/tests -v
+
+  build:
+    name: Build tasmota32c3-ir
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/build.py') }}
+      - name: Build
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run firmware/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasmota32c3-ir
+          path: firmware/dist/
