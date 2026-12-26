@@ -3,8 +3,10 @@
 Tasmota for an ESP32-C3 SuperMini with an 1838 infrared receiver on GPIO4, as in
 [docs/wiring.md](../docs/wiring.md).
 
-> [!WARNING]
-> Not tested on a board yet.
+> [!NOTE]
+> Tested on one SuperMini (ESP32-C3 v0.4) on 2026-12-26, with one NEC remote and over USB:
+> three presses gave three right codes, and held-down repeats. Other remotes, the Wi-Fi, MQTT
+> and the patches for codes sent close together haven't been tried on a board.
 
 | Folder | |
 |---|---|
@@ -74,4 +76,4 @@ Tasmota checkout. Of 135, three don't come out as expected: two are poor
 recordings that need `SetOption44 40`, and one remote a little off the NEC standard is reported
 as `NEC_LIKE`.
 
-What they don't cover: the real receiver, the pin and its timing, and the Wi-Fi.
+What they don't cover: the Wi-Fi, and how the real receiver and pin behave with each remote.

@@ -1,8 +1,5 @@
 # Wiring the receiver to an ESP32-C3 SuperMini
 
-> [!WARNING]
-> Not tested on hardware yet.
-
 ![Wiring of the receiver board to an ESP32-C3 SuperMini](images/wiring.svg)
 
 | Wire | Receiver board | SuperMini |
@@ -11,7 +8,8 @@
 | grey | R, power | 3.3 |
 | white | Y, signal | 4 (GPIO4) |
 
-The colours are only the ones in the drawing. Any three wires do.
+Tested on one board with one remote. The colours are only the ones in the drawing. Any
+three wires do.
 
 ## Why these pins
 

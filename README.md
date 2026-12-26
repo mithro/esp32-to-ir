@@ -21,10 +21,10 @@ layout.
 
 | Step | State |
 |---|---|
-| 1. Wiring | drawn, **not tested yet** |
+| 1. Wiring | works on a board, as drawn |
 | 2. Decoding | reads 132 of the 135 recorded remotes tried on a PC |
-| 3. Firmware for the ESP32-C3 | starts in an emulator, and decodes there |
-| 4. Wiring and firmware confirmed on the bench | not started |
+| 3. Firmware for the ESP32-C3 | runs on a SuperMini. On 2026-12-26 it read two buttons of one NEC remote over USB, the same code each time |
+| 4. Still to try on a board | other remotes, an air conditioner's among them; Wi-Fi, MQTT and syslog |
 
 ## Wiring
 
@@ -52,8 +52,7 @@ apart.
    the metal can and press a button. The board's LED flickers, and a line with
    `IrReceived` appears. This needs no Wi-Fi.
 4. Set the Wi-Fi, a password and MQTT: [config/example.txt](config/example.txt) has the
-   commands with placeholders. Until then the board opens a set-up network of its own,
-   and restarts every few minutes.
+   commands with placeholders. Until then the board opens a set-up network of its own.
 
 ## What it reports
 
