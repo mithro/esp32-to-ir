@@ -1,0 +1,36 @@
+Hear the next code while the last one is being sent, and stay quiet with no receiver.
+
+With IR_FULL_RCV_SAVE_BUFFER, IRrecv::decode() copies the capture and starts listening
+again at once. IrReceiveCheck() then did so a second time after it had published the
+code, which threw away whatever had arrived in between: part of the next code was
+lost, and its rest came out as an unknown one.
+
+The pull-up keeps a pin with no receiver on it from reporting noise.
+
+SPDX-License-Identifier: GPL-3.0-only, as Tasmota.
+
+diff --git a/tasmota/tasmota_xdrv_driver/xdrv_05_irremote_full.ino b/tasmota/tasmota_xdrv_driver/xdrv_05_irremote_full.ino
+index 531fcd5..211a36e 100644
+--- a/tasmota/tasmota_xdrv_driver/xdrv_05_irremote_full.ino
++++ b/tasmota/tasmota_xdrv_driver/xdrv_05_irremote_full.ino
+@@ -231,7 +231,8 @@ void IrReceiveInit(void)
+   irrecv = new IRrecv(Pin(GPIO_IRRECV), IR_FULL_BUFFER_SIZE, IR__FULL_RCV_TIMEOUT, IR_FULL_RCV_SAVE_BUFFER);
+   irrecv->setUnknownThreshold(Settings->param[P_IR_UNKNOW_THRESHOLD]);
+   IrReceiveUpdateTolerance();
+-  irrecv->enableIRIn();                  // Start the receiver
++  // With the pull-up on, a pin with nothing connected stays quiet. A receiver has one of its own
++  irrecv->enableIRIn(true);              // Start the receiver
+ }
+ 
+ namespace {
+@@ -393,7 +394,10 @@ void IrReceiveCheck(void) {
+       }
+     }
+ 
++#if !IR_FULL_RCV_SAVE_BUFFER
+     irrecv->resume();
++#endif  // With a second buffer, decode() has already resumed: doing it again here would throw away
++        // whatever has come in while the last code was being decoded and sent
+   }
+ }
+ 
