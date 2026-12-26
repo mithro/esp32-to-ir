@@ -1,7 +1,7 @@
 # Firmware images, 0.1.0
 
-Built on 26 Dec 2026, for an ESP32-C3 SuperMini with 4 MB of flash. Started in an
-emulator, where it read captured codes. Not tested on a board yet.
+Built on 26 Dec 2026, for an ESP32-C3 SuperMini with 4 MB of flash. Tested on one
+board on 26 Dec 2026: it read two buttons of an NEC remote over USB.
 
 | File | Written at | |
 |---|---|---|
