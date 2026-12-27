@@ -3,8 +3,9 @@
 > [!CAUTION]
 > **AI in use, use at own risk.**
 
-An **ESP32-C3 SuperMini** and an **1838 infrared receiver board** that read remote
-controls. It runs Tasmota, and reports each button press over MQTT, syslog and USB:
+An **ESP32-C3 SuperMini** and an **infrared receiver** that read remote controls, with
+an **infrared sender** if you want to send codes too. It runs Tasmota, and reports each
+button press over MQTT, syslog and USB:
 
 ```json
 {"IrReceived":{"Protocol":"NEC","Bits":32,"Data":"0x20DF10EF","DataLSB":"0x4FB08F7","Repeat":0}}
@@ -21,12 +22,14 @@ layout.
 
 | Step | State |
 |---|---|
-| 1. Wiring | works on a board, as drawn |
-| 2. Decoding | reads 132 of the 135 recorded remotes tried on a PC |
-| 3. Firmware for the ESP32-C3 | runs on a SuperMini. On 2026-12-26 it read two buttons of one NEC remote over USB, the same code each time |
-| 4. Still to try on a board | other remotes, an air conditioner's among them; Wi-Fi, MQTT and syslog |
+| 1. Wiring | the 1838 board works as drawn. The 3.5 mm receiver and sender haven't been tried yet |
+| 2. Decoding and sending | on a PC, it reads 132 of the 135 recorded remotes tried, and sends a code that it reported as the same code |
+| 3. Firmware for the ESP32-C3 | 0.1.0 runs on a SuperMini. On 2026-12-26 it read two buttons of one NEC remote over USB, the same code each time. 0.2.0, with the sender's pin set, hasn't been on a board |
+| 4. Still to try on a board | sending; other remotes, an air conditioner's among them; Wi-Fi, MQTT and syslog |
 
 ## Wiring
+
+### The 1838 receiver board
 
 ![Wiring of the receiver board to an ESP32-C3 SuperMini](docs/images/wiring.svg)
 
@@ -43,6 +46,23 @@ layout.
 The three wires sit next to each other on both boards, in the same order.
 [docs/wiring.md](docs/wiring.md) says why these pins, and how to tell similar boards
 apart.
+
+### A receiver and a sender on 3.5 mm plugs
+
+These are the cables of infrared extenders. The receiver takes the place of the 1838
+board, and the sender works beside either of them.
+
+![Wiring of a 3.5 mm receiver and sender to an ESP32-C3 SuperMini](docs/images/wiring-jack.svg)
+
+| Wire | Plug contact | SuperMini | Resistor in the wire |
+|---|---|---|---|
+| purple | sleeve of both | G | |
+| grey | receiver's ring | 3.3 | 330 Ω |
+| white | receiver's tip | 4 (GPIO4) | |
+| blue | sender's tip | 3 (GPIO3) | 100 Ω |
+
+**This hasn't been tried, and plugs differ.**
+[Check yours first](docs/wiring.md#a-receiver-and-a-sender-on-35-mm-plugs).
 
 ## Getting started
 
@@ -78,9 +98,19 @@ web page's *Console*, USB, and syslog if you turn that on.
 
 ## Sending
 
-The receiver board can't send. Tasmota's `IRsend` and `IRHVAC` commands are in the
-firmware, and work once a pin is set to *IRsend* and has an infrared LED on it, through a
-transistor. That isn't drawn or tested here.
+With a sender on GPIO3, a code that was reported can be sent again:
+
+```
+IRsend {"Protocol":"NEC","Bits":32,"Data":"0x20DF10EF"}
+IRHVAC {"Vendor":"MITSUBISHI_AC","Power":"On","Mode":"Cool","Temp":24}
+```
+
+They work in the *Console*, over USB, and over MQTT as `cmnd/<Topic>/IRsend`. All of
+`IrReceived`'s fields may be left in. The receiver doesn't listen while the board sends,
+so it doesn't report its own codes. Sending hasn't been tried on a board.
+
+**A board set up with 0.1.0 keeps its old pins when it is updated.** Run `GPIO3 1056` on it
+once: [firmware/README.md](firmware/README.md#update-a-board-that-has-settings) says why.
 
 ## What is in here
 
@@ -89,7 +119,7 @@ transistor. That isn't drawn or tested here.
 | [docs/wiring.md](docs/wiring.md) | the wiring, and why |
 | [firmware/](firmware/README.md) | the settings and patches for Tasmota, build, flash and tests |
 | [config/example.txt](config/example.txt) | settings with placeholders |
-| [scripts/draw_wiring.py](scripts/draw_wiring.py) | draws the diagram: `uv run scripts/draw_wiring.py` |
+| [scripts/draw_wiring.py](scripts/draw_wiring.py) | draws the diagrams: `uv run scripts/draw_wiring.py` |
 
 ## Licence
 
