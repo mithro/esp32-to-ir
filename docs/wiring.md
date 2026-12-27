@@ -79,8 +79,8 @@ for the receiver.
 | Plug | three contacts: tip, ring, sleeve | two contacts: tip, sleeve |
 | Head, going by the photographs | a dark dome | flat, with a square window |
 
-* Use a **stereo** socket for each. A mono one joins the receiver's ring to its sleeve,
-  which shorts its power. The sender leaves its socket's ring contact empty.
+* Use a **stereo** socket for each. A mono one can short the receiver's power, or leave it
+  without any. Put no wire on the ring contact of the sender's socket.
 * Unplug USB before you wire it, and connect the receiver or the 1838 board, not both.
 * **Never power the receiver from 5V**, although its makers do: the signal could then
   be too high for GPIO4.
@@ -88,9 +88,9 @@ for the receiver.
 ### What the resistors do
 
 * **330 Ω** keeps the current to 10 mA at most if your receiver's contacts are in another
-  order, or touch the wrong part of the socket as the plug goes in. A receiver that takes 2 mA
-  loses 0.7 V in it, which leaves about as little as an 1838 needs. If yours works but doesn't
-  hear well, try 100 Ω instead.
+  order, or touch the wrong part of the socket as the plug goes in. A receiver that takes
+  2 mA, as MuxLab's does, loses 0.7 V in it. That leaves 2.6 V, a little less than the 2.7 V
+  that an 1838 needs. Once you know that the contacts are right, 100 Ω is the better value.
 * **100 Ω** limits the sender's LED to between 10 and 20 mA. That is an estimate for an LED of
   1.3 V, and nearer to 10, because GPIO3 is one of the ESP32-C3's
   [10 mA pins](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf). It is meant for
@@ -116,10 +116,11 @@ Press a button of a remote that the 1838 board reads.
 |---|---|
 | the same code | it works |
 | `UNKNOWN`, with `Bits` in the hundreds | it leaves the 38 kHz in |
-| nothing | another order of contacts, or a receiver that needs 5 V |
+| nothing | another order of contacts, or a receiver that needs more than it gets: try 100 Ω once the order is certain |
 
 **Some receivers for extenders pass the remote's 38 kHz carrier on**, where the 1838 takes it out.
-This firmware can't decode that. Different buttons can then give the same `Hash`, and
+[Keene's](https://cdn.shopify.com/s/files/1/0021/6426/0934/files/Keene_IR_Receiver_and_Emitters_Connections.pdf)
+do, for one. This firmware can't decode that. Different buttons can then give the same `Hash`, and
 with `SetOption58 1` the `RawData` is a long run of times of 10 to 20 µs, where a decoded one has
 hundreds. This was worked out on a PC, with made-up signals.
 

@@ -23,7 +23,7 @@ layout.
 | Step | State |
 |---|---|
 | 1. Wiring | the 1838 board works as drawn. The 3.5 mm receiver and sender haven't been tried yet |
-| 2. Decoding and sending | on a PC, it reads 132 of the 135 recorded remotes tried, and sends a code that it reported as the same code |
+| 2. Decoding and sending | on a PC, it reads 132 of the 135 recorded remotes tried, and a code that it reported comes out the same when it is sent back |
 | 3. Firmware for the ESP32-C3 | 0.1.0 runs on a SuperMini. On 2026-12-26 it read two buttons of one NEC remote over USB, the same code each time. 0.2.0, with the sender's pin set, hasn't been on a board |
 | 4. Still to try on a board | sending; other remotes, an air conditioner's among them; Wi-Fi, MQTT and syslog |
 
@@ -61,15 +61,16 @@ board, and the sender works beside either of them.
 | white | receiver's tip | 4 (GPIO4) | |
 | blue | sender's tip | 3 (GPIO3) | 100 Ω |
 
-**This hasn't been tried, and plugs differ.**
-[Check yours first](docs/wiring.md#a-receiver-and-a-sender-on-35-mm-plugs).
+**This hasn't been tried, and cables differ.** Some of these receivers leave the remote's
+38 kHz in, which this firmware can't decode.
+[Check yours](docs/wiring.md#a-receiver-and-a-sender-on-35-mm-plugs) before you build it in.
 
 ## Getting started
 
 1. Wire it, with USB unplugged.
 2. [Build the firmware and write it to the SuperMini](firmware/README.md).
 3. Open the USB port with a serial terminal at 115200, hold a remote 10 to 50 cm from
-   the metal can and press a button. The board's LED flickers, and a line with
+   the receiver and press a button. An 1838 board's LED flickers, and a line with
    `IrReceived` appears. This needs no Wi-Fi.
 4. Set the Wi-Fi, a password and MQTT: [config/example.txt](config/example.txt) has the
    commands with placeholders. Until then the board opens a set-up network of its own.
@@ -105,9 +106,11 @@ IRsend {"Protocol":"NEC","Bits":32,"Data":"0x20DF10EF"}
 IRHVAC {"Vendor":"MITSUBISHI_AC","Power":"On","Mode":"Cool","Temp":24}
 ```
 
-They work in the *Console*, over USB, and over MQTT as `cmnd/<Topic>/IRsend`. All of
-`IrReceived`'s fields may be left in. The receiver doesn't listen while the board sends,
-so it doesn't report its own codes. Sending hasn't been tried on a board.
+They work in the *Console*, over USB, and over MQTT as `cmnd/<Topic>/IRsend`. The part
+inside `{"IrReceived":...}` can be pasted as it is. A code that came out as `UNKNOWN` needs its
+`RawData` (`SetOption58 1`), and the short message of a held button can't be sent. The receiver
+doesn't listen while the board sends, so it doesn't report its own codes. Sending hasn't
+been tried on a board.
 
 **A board set up with 0.1.0 keeps its old pins when it is updated.** Run `GPIO3 1056` on it
 once: [firmware/README.md](firmware/README.md#update-a-board-that-has-settings) says why.

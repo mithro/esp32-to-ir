@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Build the ESP32-C3 infrared receiver firmware from a pinned Tasmota release.
+"""Build the ESP32-C3 infrared receiver and sender firmware from a pinned Tasmota release.
 
 SPDX-License-Identifier: Apache-2.0
 

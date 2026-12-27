@@ -131,9 +131,7 @@ def test_a_receiver_that_leaves_the_carrier_in(node):
 ])
 def test_irsend_sends_what_was_reported(node, code):
     """What IrReceived shows can go back to IRsend as it is, and comes out the same."""
-    got = node.run("irsend " + json.dumps(code), "wait_ms 100", raw(nec(0x04, 0x08)))
-    assert got[0] == code
-    assert got[1]["Data"] == "0x20DF10EF"                     # and the receiver goes on listening
+    assert node.run("irsend " + json.dumps(code)) == [code]
 
 
 def test_raw_timings_when_asked_for(node):

@@ -41,9 +41,10 @@ def test_the_other_pins_are_free_or_not_there(template):
     assert set(others) == {0, 1}                              # 1 is "User" in a template
 
 
-def test_the_documented_command_sets_the_same_function(function):
-    """docs and README give the number for boards that keep an older template."""
-    root = OVERLAY.parent.parent.parent
-    for page in ("README.md", "docs/wiring.md", "firmware/README.md"):
-        for number in re.findall(r"`GPIO3 (\d+)`", (root / page).read_text()):
-            assert int(number) == function["IRsend"], page
+@pytest.mark.parametrize("page,gpio,channel", [
+    ("README.md", 3, 1), ("firmware/README.md", 3, 1), ("docs/wiring.md", 1, 2),
+])
+def test_the_documented_commands_set_a_sender(function, page, gpio, channel):
+    """They are for boards that keep an older template, and for a second sender."""
+    numbers = re.findall(rf"\bGPIO{gpio} (\d{{4}})\b", (OVERLAY.parent.parent.parent / page).read_text())
+    assert numbers and set(map(int, numbers)) == {function["IRsend"] + channel - 1}
