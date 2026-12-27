@@ -1,8 +1,8 @@
 # esp32-to-ir
 
 An ESP32-C3 SuperMini running Tasmota, which reads infrared remote controls through an
-1838 receiver board. A sibling of [mithro/esp32-to-uart](https://github.com/mithro/esp32-to-uart);
-follow its layout and conventions unless there is a reason not to.
+1838 receiver board or a receiver on a 3.5 mm plug, and sends their codes. A sibling of
+[mithro/esp32-to-uart](https://github.com/mithro/esp32-to-uart); follow its layout and conventions unless there is a reason not to.
 
 ## Rules
 

@@ -10,7 +10,8 @@
 //   raw N N N ...         marks and spaces in us, starting with a mark
 //   wait_ms N
 //   send PROTOCOL BITS HEX REPEATS     made by the library's own sender
-//   ac JSON                            the same, from Tasmota's IRHVAC command
+//   irsend JSON                        the same, from Tasmota's IRsend command
+//   ac JSON                            and from its IRHVAC command
 #include <Arduino.h>
 #include <iostream>
 #include <sstream>
@@ -140,8 +141,9 @@ void ResponseCmndDone() {}
 void MqttPublishPrefixTopicRulesProcess_P(int, const char *) { std::cout << response << std::endl; advance(publish_ms * 1000ull); }
 void XdrvRulesProcess(bool) {}
 template <class... A> void AddLog(int, const char *, A...) {}
-int Pin(int what, int = 0) { return what == GPIO_IRRECV ? 4 : 3; }
-bool PinUsed(int what, int = 0) { return what == GPIO_IRRECV; }
+// The two pins of the firmware's template: test_pins.py checks that it has them there
+int Pin(int what, int index = 0) { return index > 0 ? -1 : what == GPIO_IRRECV ? 4 : 3; }
+bool PinUsed(int what, int index = 0) { return Pin(what, index) >= 0; }
 bool DecodeCommand(const char *, void (*const *)(void)) { return false; }
 int32_t HexToBytes(const char *hex, uint8_t *out, size_t len) {
   if (strlen(hex) != 2 * len) return -1;
@@ -228,13 +230,13 @@ int main() {
       IRsend s(3, false, false); s.begin();
       s.send(strToDecodeType(a.c_str()), strtoull(b.c_str(), nullptr, 16), bits, repeats);
       play_sent();
-    } else if (cmd == "ac") {
+    } else if (cmd == "irsend" || cmd == "ac") {
       std::string rest; std::getline(in, rest);
       std::vector<char> data(rest.begin(), rest.end()); data.push_back(0);
       XdrvMailbox.data = data.data(); XdrvMailbox.data_len = rest.size();
       record();
-      uint32_t e = IrRemoteCmndIrHvacJson();
-      if (e != IE_NO_ERROR && e != IE_RESPONSE_PROVIDED) { std::cerr << "IRHVAC error " << e << "\n"; return 2; }
+      uint32_t e = cmd == "ac" ? IrRemoteCmndIrHvacJson() : IrRemoteCmndIrSendJson();
+      if (e != IE_NO_ERROR && e != IE_RESPONSE_PROVIDED) { std::cerr << cmd << " error " << e << "\n"; return 2; }
       play_sent();
     } else return 2;
   }

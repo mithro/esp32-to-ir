@@ -2,6 +2,7 @@
 
 SPDX-License-Identifier: Apache-2.0
 """
+import json
 import re
 
 import pytest
@@ -101,6 +102,36 @@ def test_an_unknown_remote_still_gives_the_same_code_each_time(node):
     got = node.run("set jitter_us 20", raw(odd), "wait_ms 200", raw(odd))
     assert [g["Protocol"] for g in got] == ["UNKNOWN", "UNKNOWN"]
     assert got[0]["Hash"] == got[1]["Hash"]
+
+
+def with_carrier(timings, on=9, off=17):
+    """What a receiver puts out that leaves the 38 kHz in: a train of short pulses for each mark."""
+    t = []
+    for i, x in enumerate(timings):
+        if i % 2 == 0:
+            t += [on, off] * (x // (on + off))
+        else:
+            t[-1] += x
+    return t[:-1]
+
+
+def test_a_receiver_that_leaves_the_carrier_in(node):
+    """It can't be decoded. docs/wiring.md tells such a receiver by what is checked here."""
+    a, b = (node.run("set raw 1", raw(with_carrier(nec(0x04, command)))) for command in (0x08, 0x09))
+    assert {g["Protocol"] for g in a + b} == {"UNKNOWN"}
+    assert all(g["Bits"] > 400 for g in a + b)
+    assert [g["Hash"] for g in a] == [g["Hash"] for g in b]       # two buttons, one code
+    assert a[0]["RawData"].startswith("+10-15")
+
+
+@pytest.mark.parametrize("code", [
+    {"Protocol": "NEC", "Bits": 32, "Data": "0x20DF10EF", "DataLSB": "0x4FB08F7", "Repeat": 0},
+    {"Protocol": "SAMSUNG", "Bits": 32, "Data": "0xE0E040BF", "DataLSB": "0x70702FD", "Repeat": 0},
+    {"Protocol": "PANASONIC", "Bits": 48, "Data": "0x40040100BCBD", "DataLSB": "0x22080003DBD", "Repeat": 0},
+])
+def test_irsend_sends_what_was_reported(node, code):
+    """What IrReceived shows can go back to IRsend as it is, and comes out the same."""
+    assert node.run("irsend " + json.dumps(code)) == [code]
 
 
 def test_raw_timings_when_asked_for(node):

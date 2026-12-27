@@ -1,4 +1,4 @@
-/* user_config_override.h - ESP32-C3 SuperMini with an infrared receiver
+/* user_config_override.h - ESP32-C3 SuperMini with an infrared receiver and sender
  * SPDX-License-Identifier: Apache-2.0
  * Copied into tasmota/ of the Tasmota checkout by firmware/build.py.
  *
@@ -33,10 +33,11 @@
 #undef  APP_DISABLE_POWERCYCLE
 #define APP_DISABLE_POWERCYCLE true     // SetOption65: seven quick power cycles would forget all settings
 
-// GPIO4 = IRrecv, the receiver's signal pin. The others are left as "User", so that
-// any of them can be given a job on the web page, such as IRsend for an infrared LED.
+// GPIO3 = IRsend, the sender's pin (1056), and GPIO4 = IRrecv, the receiver's signal pin (1088).
+// The others are left as "User", so that any of them can be given a job on the web page. A board
+// that already has its settings keeps the template in them: see firmware/README.md.
 #undef  USER_TEMPLATE
-#define USER_TEMPLATE "{\"NAME\":\"ESP32 to IR\",\"GPIO\":[1,1,1,1,1088,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1],\"FLAG\":0,\"BASE\":1}"
+#define USER_TEMPLATE "{\"NAME\":\"ESP32 to IR\",\"GPIO\":[1,1,1,1056,1088,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1],\"FLAG\":0,\"BASE\":1}"
 #undef  MODULE
 #define MODULE              USER_MODULE
 
