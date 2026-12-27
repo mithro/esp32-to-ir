@@ -116,7 +116,7 @@ Press a button of a remote that the 1838 board reads.
 |---|---|
 | the same code | it works |
 | `UNKNOWN`, with `Bits` in the hundreds | it leaves the 38 kHz in |
-| nothing | another order of contacts, or a receiver that needs more than it gets: try 100 Ω once the order is certain |
+| nothing | another order of contacts, or a receiver that needs more than it gets: try 100 Ω once the order is certain. It may also need 5 V, which this wiring can't give |
 
 **Some receivers for extenders pass the remote's 38 kHz carrier on**, where the 1838 takes it out.
 [Keene's](https://cdn.shopify.com/s/files/1/0021/6426/0934/files/Keene_IR_Receiver_and_Emitters_Connections.pdf)
