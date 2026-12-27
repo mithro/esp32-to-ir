@@ -3,18 +3,20 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Draw the wiring of an 1838 infrared receiver board to an ESP32-C3 SuperMini.
+"""Draw the wiring of infrared receivers and senders to an ESP32-C3 SuperMini.
 
 SPDX-License-Identifier: Apache-2.0
 
     uv run scripts/draw_wiring.py
 
-Writes docs/images/wiring.svg. The output is the same every time; CI checks that it
-matches what is committed.
+Writes docs/images/wiring.svg, the 1838 receiver board, and docs/images/wiring-jack.svg,
+a receiver and a sender on 3.5 mm plugs. The output is the same every time; CI checks that
+it matches what is committed.
 
-Both boards are drawn here, to one scale, from above, chip side up. The SuperMini is the
+The boards are drawn here, to one scale, from above, chip side up. The SuperMini is the
 one in esp32-to-uart's drawings; the receiver board was measured off a photograph of a
-real one, taking its pins to be 2.54 mm apart. Warnings and explanations belong in the
+real one, taking its pins to be 2.54 mm apart. The plugs are larger than life, so that
+there is room for the names of their contacts. Warnings and explanations belong in the
 docs, not in here.
 """
 from __future__ import annotations
@@ -33,11 +35,20 @@ WIRES = [
     ("R", "3.3", "grey", "#8d939b", "#fff", "R  \u2190  3.3"),
     ("Y", "4", "white", "#ffffff", "#111", "Y  \u2192  4 (GPIO4)"),
 ]
+JACK_TITLE = "3.5 mm infrared receiver and sender to ESP32-C3 SuperMini"
+# (plug contact, SuperMini pad, wire colour, fill, text on it, wording, resistor in the wire)
+JACK_WIRES = [
+    ("both sleeves", "G", "purple", "#7d3cb5", "#fff", "sleeves  \u2014  G", ""),
+    ("receiver's ring", "3.3", "grey", "#8d939b", "#fff", "receiver ring  \u2190  3.3", "330 \u03a9"),
+    ("receiver's tip", "4", "white", "#ffffff", "#111", "receiver tip  \u2192  4 (GPIO4)", ""),
+    ("sender's tip", "3", "blue", "#2f6fd0", "#fff", "sender tip  \u2190  3 (GPIO3)", "100 \u03a9"),
+]
 # The SuperMini with its USB-C at the top, chip side up: pads from the top down.
 LEFT = ["5", "6", "7", "8", "9", "10", "20", "21"]
 RIGHT = ["5V", "G", "3.3", "4", "3", "2", "1", "0"]
 ESP_L, ESP_W, ESP_ROWS, ESP_FIRST = 22.52, 18.0, 15.24, 1.74
 IR_W, IR_H = 18.5, 15.2
+PLUG_W, GOLD = 100.0, "#e8c25a"  # px
 
 
 class Svg:
@@ -114,13 +125,59 @@ def draw_receiver(v: Svg, ox: float, oy: float) -> dict[str, tuple[float, float]
     return ends
 
 
-def main() -> None:
+def draw_plug(v: Svg, ox: float, top: float, contacts: list[tuple[str, float, float]], tag: str, name: str) -> None:
+    """A 3.5 mm plug pointing down, its cable and what is on the other end of it. Contacts are
+    (name, where it ends, where its name stands), from the top down."""
+    mid = ox + PLUG_W / 2
+    head = top - 185
+    v.path([(mid, head + 40), (mid, top - 90)], INK, 16)
+    v.rect(mid, head + 54, 92, 32, "#fff", INK, 2, 3)
+    v.text(mid + 49, head + 77, tag, 20, 700, INK, "middle")
+    if name == "receiver":
+        v.circle(mid, head, 44, "#4a1526", "#0b0d12", 2.5)
+        v.circle(mid, head, 30, "#6b2338", "none", 0)
+    else:
+        v.circle(mid, head, 44, "#3a3d45", "#0b0d12", 2.5)
+        v.rect(mid - 23, head - 25, 46, 46, "#8f8a66", "#0b0d12", 2)
+        v.rect(mid - 8, head - 12, 16, 33, "#17181d", "#0b0d12", 1.5, 8)
+    v.text(mid + 58, head + 8, name, 24, 700)
+    v.rect(mid - 22, top - 100, 44, 30, "#17181d", "#0b0d12", 2, 4)
+    v.rect(mid - 62, top - 74, 124, 74, "#17181d", "#0b0d12", 2.5, 8)
+    for i, (contact, end, y) in enumerate(contacts):
+        last = i == len(contacts) - 1
+        v.rect(ox, top, PLUG_W, end - top, GOLD, "#0b0d12", 2, 16 if last else 0)
+        if last:                                 # only the end of the tip is round
+            v.rect(ox, top, PLUG_W, 20, GOLD, "none", 0)
+            v.path([(ox, top + 20), (ox, top), (ox + PLUG_W, top), (ox + PLUG_W, top + 20)], "#0b0d12", 2)
+        else:
+            v.rect(ox, end, PLUG_W, 6, "#17181d", "#0b0d12", 2)
+        v.text(mid, y + 6.5, contact, 19, 700, INK, "middle")
+        top = end + 6
+
+
+def plate(v: Svg, x: float, y: float, w: float, colour: str, fill: str, ink: str, words: str) -> None:
+    """The label on a wire."""
+    v.rect(x, y - 20, w, 40, "#fff", INK, 2.2, 7)
+    v.rect(x + 1.5, y - 18.5, 80, 37, fill, "none", 0, 6)
+    v.text(x + 41, y + 7, colour, 20, 700, ink, "middle")
+    v.text(x + 94, y + 7.5, words, 20, 600)
+
+
+def save(v: Svg, name: str, w: float, h: float, title: str, wires: str) -> None:
+    label = title + ": " + wires
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}" font-family="Inter, Helvetica, Arial, sans-serif" '
+           f'role="img" aria-label="{escape(label)}"><title>{escape(title)}</title><rect width="{w:.0f}" height="{h:.0f}" fill="#fff"/>\n' + "\n".join(v.o) + "\n</svg>\n")
     OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(svg, encoding="utf-8")
+    print(f"wrote docs/images/{name}")
+
+
+def draw_board() -> None:
     v = Svg()
     v.text(60, 62, TITLE, 36, 700)
-    ex, ey, plate = 60.0, 140.0, 270.0
+    ex, ey, width = 60.0, 140.0, 270.0
     column = ex + ESP_W * S + 50                 # the labels stand in one column
-    ix = column + plate + 50 + 5.6 * S
+    ix = column + width + 50 + 5.6 * S
     # Both boards list the three signals in the same order and at the same distance, so the
     # wires run straight across.
     iy = ey + (ESP_FIRST + PITCH - 5.2) * S
@@ -129,19 +186,50 @@ def main() -> None:
     for pin, pad, _, fill, *_ in WIRES:
         v.wire([pads[pad], ends[pin]], fill)
     for pin, pad, colour, fill, ink, words in WIRES:
-        y = ends[pin][1]
-        v.rect(column, y - 20, plate, 40, "#fff", INK, 2.2, 7)
-        v.rect(column + 1.5, y - 18.5, 80, 37, fill, "none", 0, 6)
-        v.text(column + 41, y + 7, colour, 20, 700, ink, "middle")
-        v.text(column + 94, y + 7.5, words, 20, 600)
+        plate(v, column, ends[pin][1], width, colour, fill, ink, words)
         v.circle(*pads[pad], 14, fill, INK, 2.2)
         v.circle(*ends[pin], 14, fill, INK, 2.2)
-    w, h = ix + IR_W * S + 60, ey + ESP_L * S + 50
-    label = TITLE + ": " + "; ".join(f"{c} wire, {p} to {d}" for p, d, c, *_ in WIRES)
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}" font-family="Inter, Helvetica, Arial, sans-serif" '
-           f'role="img" aria-label="{escape(label)}"><title>{escape(TITLE)}</title><rect width="{w:.0f}" height="{h:.0f}" fill="#fff"/>\n' + "\n".join(v.o) + "\n</svg>\n")
-    (OUT / "wiring.svg").write_text(svg, encoding="utf-8")
-    print("wrote docs/images/wiring.svg")
+    save(v, "wiring.svg", ix + IR_W * S + 60, ey + ESP_L * S + 50, TITLE,
+         "; ".join(f"{c} wire, {p} to {d}" for p, d, c, *_ in WIRES))
+
+
+def draw_jack() -> None:
+    v = Svg()
+    v.text(60, 62, JACK_TITLE, 36, 700)
+    ex, ey, width = 60.0, 304.4, 366.0
+    column = ex + ESP_W * S + 50                 # the labels stand in one column, the resistors in the next
+    parts = column + width + 30
+    rx, sx = parts + 90 + 50, parts + 90 + 50 + PLUG_W + 130
+    pads = draw_esp(v, ex, ey, {w[1] for w in JACK_WIRES})
+    ground, ring, tip, send = (pads[w[1]][1] for w in JACK_WIRES)
+    # The contacts stand at the height of their pads, so the wires run straight across: the
+    # ground on to the second plug, and the sender's under the end of the first.
+    top = ground - 58
+    half = PITCH * S / 2
+    draw_plug(v, rx, top, [("sleeve", ground + half - 3, ground), ("ring", ring + half - 3, ring), ("tip", tip + 30, tip)], "IR IN", "receiver")
+    draw_plug(v, sx, top, [("sleeve", send - 32, ground), ("tip", send + 52, send)], "IR OUT", "sender")
+    ends = {"G": rx, "3.3": rx, "4": rx, "3": sx}
+    for _, pad, _, fill, *_ in JACK_WIRES:
+        v.wire([pads[pad], (ends[pad], pads[pad][1])], fill)
+    fill = JACK_WIRES[0][3]
+    v.wire([(rx + PLUG_W, ground), (sx, ground)], fill)
+    for x in (rx + PLUG_W, sx):
+        v.circle(x, ground, 14, fill, INK, 2.2)
+    for _, pad, colour, fill, ink, words, ohms in JACK_WIRES:
+        x, y = pads[pad]
+        plate(v, column, y, width, colour, fill, ink, words)
+        if ohms:
+            v.rect(parts, y - 17, 90, 34, "#ead9b0", INK, 2.2, 12)
+            v.text(parts + 45, y + 7, ohms, 20, 700, INK, "middle")
+        v.circle(x, y, 14, fill, INK, 2.2)
+        v.circle(ends[pad], y, 14, fill, INK, 2.2)
+    save(v, "wiring-jack.svg", sx + PLUG_W + 140, ey + ESP_L * S + 50, JACK_TITLE,
+         "; ".join(f"{c} wire, {p} to {d}" + (f" through {r}" if r else "") for p, d, c, *_, r in JACK_WIRES))
+
+
+def main() -> None:
+    draw_board()
+    draw_jack()
 
 
 if __name__ == "__main__":
